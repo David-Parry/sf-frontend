@@ -34,6 +34,8 @@ The landing route (`/` redirects here). What to check, top to bottom:
 - **Header** — `SFContacts` wordmark, `Contacts` / `New contact` nav with the
   current route highlighted, and the theme toggle on the right (dark is the
   default; the sun icon switches to light).
+- **Avatars** — a contact with a photo shows it cropped to the same circle;
+  everyone else keeps their initials bubble.
 - **`3 contacts` + the badge** — the count comes from the API's `total`, and the
   green-dotted `api ok · sqlite` pill is live `GET /health` output naming the
   backend's database. A red `api unreachable` here means the backend is down or
@@ -63,8 +65,10 @@ Click a row to get here. It confirms the detail read path works end to end:
 - **Header** — avatar, name, and `Job title at Company`, with **Edit**
   (`/contacts/[id]/edit`) and a destructive **Delete** that asks before it acts.
 - **Field table** — email and phone rendered as `mailto:` / `tel:` links, then
-  company, job title, address, and notes. Empty optional fields show `—` rather
-  than collapsing, so the shape of the record stays readable.
+  company, job title, and notes. Empty optional fields show `—` rather than
+  collapsing, so the shape of the record stays readable.
+- **Addresses** — one card per type the contact actually has, in Home, Work,
+  Other order. A contact with none says so rather than showing empty rows.
 - **Metadata table** — `ID`, `Created`, and `Last updated` in UTC, monospaced.
 
 Hand-editing the URL to an ID that does not exist gives you the styled 404 page
@@ -131,6 +135,19 @@ e2e/                      Playwright specs (run against the real API)
 
 ## Conventions
 
+- **Addresses are a list, not fields.** A contact has many addresses, each its
+  own record with a `Home`/`Work`/`Other` type — mirroring the API's `addresses`
+  table rather than flattening it back into columns. `AddressFields` renders a
+  row per address and names the inputs by position (`addresses.0.city`), so they
+  stay ordinary form fields that submit without JavaScript; only adding and
+  removing rows needs the client. `formDataToAddresses` reassembles them on the
+  server and drops rows the user added but never filled in.
+- **Photos** — `PhotoField` reads the picked file into a base64 data URL and
+  parks it in a hidden `photo` input, so it submits with the rest of the form.
+  That is deliberate: the edit form is a `PUT` full replace, and the hidden
+  input starts out holding the contact's current photo, so leaving it untouched
+  resubmits the same value instead of clearing it. `ContactAvatar` renders that
+  data URL when there is one and falls back to the initials bubble otherwise.
 - **Forms** — one source of truth: `CONTACT_FIELD_GROUPS` in
   `src/lib/contacts/schema.ts` drives both the rendered fields and the Zod rules,
   which mirror the API's own limits. Submitting is a real form `action`, so it
