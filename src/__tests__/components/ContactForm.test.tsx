@@ -24,6 +24,7 @@ describe("ContactForm", () => {
     expect(screen.getByLabelText(/last name/i)).toBeRequired();
     expect(screen.getByLabelText(/^email/i)).toBeRequired();
     expect(screen.getByLabelText(/phone/i)).not.toBeRequired();
+    expect(screen.getByLabelText(/photo url/i)).toHaveAttribute("type", "url");
     expect(screen.getByLabelText(/notes/i).tagName).toBe("TEXTAREA");
   });
 
@@ -32,8 +33,8 @@ describe("ContactForm", () => {
 
     expect(screen.getByLabelText(/first name/i)).toHaveValue("Ada");
     expect(screen.getByLabelText(/^email/i)).toHaveValue("ada@example.com");
-    // Nulls become empty inputs rather than the string "null".
-    expect(screen.getByLabelText(/street address/i)).toHaveValue("");
+    expect(screen.getByLabelText(/photo url/i)).toHaveValue("");
+    expect(screen.getAllByLabelText(/city/i)[0]).toHaveValue("San Francisco");
   });
 
   it("submits the entered values to the action", async () => {
@@ -52,6 +53,7 @@ describe("ContactForm", () => {
     const formData = action.mock.calls[0][1];
     expect(formData.get("first_name")).toBe("Grace");
     expect(formData.get("email")).toBe("grace@example.com");
+    expect(formData.get("addresses.0.type")).toBe("Home");
   });
 
   it("shows the summary and the per-field errors the action returns", async () => {
